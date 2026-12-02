@@ -327,9 +327,19 @@ export function UploadView() {
               </div>
             )}
 
-            <Button className="w-full" disabled={!canUpload || (paidCount > 0 && paidCount > creditsAvailable)} onClick={submit}>
-              {uploading ? 'Subiendo…' : `Subir ${files.length || ''} imagen(es)`}
+            <Button
+              className="w-full h-16 text-lg font-bold"
+              size="lg"
+              disabled={!canUpload || (paidCount > 0 && paidCount > creditsAvailable)}
+              onClick={submit}
+            >
+              {uploading ? '⏳ Subiendo…' : files.length > 0 ? `💾 SUBIR Y GUARDAR ${files.length} ${files.length === 1 ? 'IMAGEN' : 'IMÁGENES'}` : 'Selecciona archivos para subir'}
             </Button>
+            {files.length > 0 && !uploading && (
+              <p className="text-xs text-center text-muted-foreground">
+                ⚠️ Importante: haz clic en el botón verde de arriba para guardar tus imágenes. Si no haces clic, no se guardan.
+              </p>
+            )}
           </div>
         </div>
       </div>

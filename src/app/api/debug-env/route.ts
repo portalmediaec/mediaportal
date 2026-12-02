@@ -18,6 +18,8 @@ export async function GET() {
     // Qué conexión se usará
     usingCustom: Boolean(customUrl && customToken),
     usingIntegration: !customUrl && Boolean(integrationUrl),
+    // Almacenamiento de imágenes
+    hasBlobToken: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
     // Otras
     hasAuthSecret: Boolean(process.env.AUTH_SECRET),
     hasDatabaseUrl: Boolean(process.env.DATABASE_URL),

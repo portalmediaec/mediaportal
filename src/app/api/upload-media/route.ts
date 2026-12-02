@@ -6,6 +6,7 @@ import { saveFile, computeUploadBudget } from '@/lib/media-helpers'
 
 // POST: subida masiva de archivos
 export async function POST(req: NextRequest) {
+  try {
   const user = await getSession()
   if (!user) return NextResponse.json({ error: 'Debes iniciar sesión' }, { status: 401 })
 
@@ -81,6 +82,21 @@ export async function POST(req: NextRequest) {
         ? `${created.length} imagen(es) subida(s). ${budget.freeUsed} gratis y ${budget.paidUsed} pagada(s) ($${(budget.paidUsed * PRICE_PER_IMAGE).toFixed(2)}).`
         : `${created.length} imagen(es) subida(s) de forma gratuita.`,
   })
+  } catch (e) {
+    const err = e as Error
+    console.error('upload-media error:', err)
+    // Detectar si el problema es que falta el Blob Store
+    const isBlobIssue = !process.env.BLOB_READ_WRITE_TOKEN && process.env.NODE_ENV === 'production'
+    return NextResponse.json(
+      {
+        error: isBlobIssue
+          ? 'Falta configurar el almacenamiento de imágenes (Vercel Blob). Ve a Vercel → Storage → Create Blob Store y haz Redeploy.'
+          : `Error al subir: ${err.message}`,
+        kind: isBlobIssue ? 'blob-missing' : 'upload-error',
+      },
+      { status: 500 }
+    )
+  }
 }
 
 // GET: presupuesto disponible (gratis restantes + créditos) para una categoría
