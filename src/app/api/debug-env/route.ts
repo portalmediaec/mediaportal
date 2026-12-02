@@ -2,13 +2,24 @@ import { NextResponse } from 'next/server'
 
 // Endpoint temporal de diagnóstico para ver qué variables llegan al runtime
 export async function GET() {
+  const customUrl = process.env.MEDIAPORTAL_DB_URL || null
+  const customToken = process.env.MEDIAPORTAL_DB_TOKEN || null
+  const integrationUrl = process.env.TURSO_DATABASE_URL || null
+
   return NextResponse.json({
     NODE_ENV: process.env.NODE_ENV,
-    hasTursoUrl: Boolean(process.env.TURSO_DATABASE_URL),
-    hasTursoToken: Boolean(process.env.TURSO_AUTH_TOKEN),
-    hasDatabaseUrl: Boolean(process.env.DATABASE_URL),
+    // Variables personalizadas (las que apuntan a la DB real)
+    hasCustomDbUrl: Boolean(customUrl),
+    hasCustomDbToken: Boolean(customToken),
+    customUrlPrefix: customUrl?.slice(0, 40) || null,
+    // Variables de la integración (apuntan a DB vacía)
+    hasIntegrationUrl: Boolean(integrationUrl),
+    integrationUrlPrefix: integrationUrl?.slice(0, 40) || null,
+    // Qué conexión se usará
+    usingCustom: Boolean(customUrl && customToken),
+    usingIntegration: !customUrl && Boolean(integrationUrl),
+    // Otras
     hasAuthSecret: Boolean(process.env.AUTH_SECRET),
-    tursoUrlPrefix: process.env.TURSO_DATABASE_URL?.slice(0, 30) || null,
-    databaseUrlPrefix: process.env.DATABASE_URL?.slice(0, 30) || null,
+    hasDatabaseUrl: Boolean(process.env.DATABASE_URL),
   })
 }
