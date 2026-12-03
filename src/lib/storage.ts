@@ -30,16 +30,18 @@ export async function storeFile(file: File | Blob, originalName?: string): Promi
   const ext = name.split('.').pop()?.toLowerCase() || 'bin'
   const buf = Buffer.from(await file.arrayBuffer())
 
+  // Debug: ver qué ve la función en runtime
+  const hasToken = Boolean(process.env.BLOB_READ_WRITE_TOKEN)
+  const tokenLen = process.env.BLOB_READ_WRITE_TOKEN?.length || 0
+  console.log('DEBUG storeFile: hasToken=', hasToken, 'tokenLen=', tokenLen, 'isBlobConfigured=', isBlobConfigured())
+
   if (isBlobConfigured()) {
     // Producción: Vercel Blob
-    // El SDK v2.9+ usa automáticamente VERCEL_OIDC_TOKEN + BLOB_STORE_ID si no hay BLOB_READ_WRITE_TOKEN
     const safeName = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`
     const blob = await put(safeName, buf, {
       access: 'public',
       addRandomSuffix: false,
       contentType: file.type || undefined,
-      // Si hay BLOB_READ_WRITE_TOKEN, el SDK lo usa automáticamente.
-      // Si no, en Vercel usará VERCEL_OIDC_TOKEN + BLOB_STORE_ID automáticamente.
     })
     return {
       url: blob.url,
@@ -50,6 +52,7 @@ export async function storeFile(file: File | Blob, originalName?: string): Promi
   }
 
   // Desarrollo local: filesystem
+  console.log('DEBUG storeFile: usando FILESYSTEM fallback')
   const { writeFile, mkdir } = await import('fs/promises')
   const path = await import('path')
   const safeName = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`
