@@ -38,9 +38,13 @@ export async function storeFile(file: File | Blob, originalName?: string): Promi
       ext,
     }
   } catch (blobError) {
-    // put() falló (ej: desarrollo local sin BLOB_READ_WRITE_TOKEN)
-    // Usar filesystem como fallback
-    console.log('Blob no disponible, usando filesystem local:', (blobError as Error).message?.slice(0, 100))
+    const errMsg = (blobError as Error).message || String(blobError)
+    // En producción: NO ocultar el error del blob (para poder diagnosticar)
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error(`BLOB_PUT_ERROR: ${errMsg}`)
+    }
+    // En desarrollo local: fallback a filesystem
+    console.log('Blob no disponible, usando filesystem local:', errMsg.slice(0, 100))
   }
 
   // Desarrollo local: filesystem
