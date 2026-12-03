@@ -1,19 +1,11 @@
 // Helpers de subida de media compartidos entre rutas
 import { db } from './db'
-import { fileExtension, FREE_LIMIT_PER_CATEGORY, PRICE_PER_IMAGE } from './helpers'
-import { writeFile, mkdir } from 'fs/promises'
-import path from 'path'
-import { randomBytes } from 'crypto'
+import { FREE_LIMIT_PER_CATEGORY, PRICE_PER_IMAGE } from './helpers'
+import { storeFile } from './storage'
 
-// Guarda un archivo subido en /public/uploads y devuelve su URL y metadatos
+// Guarda un archivo subido usando Vercel Blob (producción) o filesystem (desarrollo)
 export async function saveFile(file: File): Promise<{ url: string; filename: string; size: number; ext: string }> {
-  const ext = fileExtension(file.name) || 'bin'
-  const buf = Buffer.from(await file.arrayBuffer())
-  const name = `${Date.now()}-${randomBytes(6).toString('hex')}.${ext}`
-  const dir = path.join(process.cwd(), 'public', 'uploads')
-  await mkdir(dir, { recursive: true })
-  await writeFile(path.join(dir, name), buf)
-  return { url: `/uploads/${name}`, filename: name, size: buf.length, ext }
+  return storeFile(file, file.name)
 }
 
 // Calcula cuántas imágenes son gratis y cuántas requieren créditos
