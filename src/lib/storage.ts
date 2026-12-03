@@ -1,11 +1,18 @@
 // Helper de almacenamiento de imágenes
 // - Producción (Vercel): usa Vercel Blob (almacenamiento en la nube)
+//   Autenticación automática vía VERCEL_OIDC_TOKEN + BLOB_STORE_ID (o BLOB_READ_WRITE_TOKEN)
 // - Desarrollo local: guarda en /public/uploads (filesystem)
 
-import { put, del, head } from '@vercel/blob'
+import { put, del } from '@vercel/blob'
 
+// El Blob está disponible si:
+// 1. Hay token explícito (BLOB_READ_WRITE_TOKEN), o
+// 2. Estamos en Vercel con BLOB_STORE_ID (el SDK usa VERCEL_OIDC_TOKEN automáticamente)
 export const isBlobConfigured = (): boolean =>
-  Boolean(process.env.BLOB_READ_WRITE_TOKEN)
+  Boolean(
+    process.env.BLOB_READ_WRITE_TOKEN ||
+      (process.env.BLOB_STORE_ID && process.env.VERCEL_OIDC_TOKEN)
+  )
 
 export type StoredFile = {
   url: string
@@ -25,11 +32,14 @@ export async function storeFile(file: File | Blob, originalName?: string): Promi
 
   if (isBlobConfigured()) {
     // Producción: Vercel Blob
+    // El SDK v2.9+ usa automáticamente VERCEL_OIDC_TOKEN + BLOB_STORE_ID si no hay BLOB_READ_WRITE_TOKEN
     const safeName = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`
     const blob = await put(safeName, buf, {
       access: 'public',
       addRandomSuffix: false,
       contentType: file.type || undefined,
+      // Si hay BLOB_READ_WRITE_TOKEN, el SDK lo usa automáticamente.
+      // Si no, en Vercel usará VERCEL_OIDC_TOKEN + BLOB_STORE_ID automáticamente.
     })
     return {
       url: blob.url,
