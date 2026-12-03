@@ -85,14 +85,15 @@ export async function POST(req: NextRequest) {
   } catch (e) {
     const err = e as Error
     console.error('upload-media error:', err)
-    // Detectar si el problema es que falta el Blob Store
-    const isBlobIssue = !process.env.BLOB_READ_WRITE_TOKEN && process.env.NODE_ENV === 'production'
     return NextResponse.json(
       {
-        error: isBlobIssue
-          ? 'Falta configurar el almacenamiento de imágenes (Vercel Blob). Ve a Vercel → Storage → Create Blob Store y haz Redeploy.'
-          : `Error al subir: ${err.message}`,
-        kind: isBlobIssue ? 'blob-missing' : 'upload-error',
+        error: `Error al subir: ${err.message}`,
+        detail: err.message,
+        blobMode: process.env.BLOB_READ_WRITE_TOKEN
+          ? 'token'
+          : process.env.BLOB_STORE_ID && process.env.VERCEL_OIDC_TOKEN
+            ? 'oidc'
+            : 'none',
       },
       { status: 500 }
     )

@@ -4,24 +4,24 @@ import { NextResponse } from 'next/server'
 export async function GET() {
   const customUrl = process.env.MEDIAPORTAL_DB_URL || null
   const customToken = process.env.MEDIAPORTAL_DB_TOKEN || null
-  const integrationUrl = process.env.TURSO_DATABASE_URL || null
 
   return NextResponse.json({
     NODE_ENV: process.env.NODE_ENV,
-    // Variables personalizadas (las que apuntan a la DB real)
+    // Base de datos
     hasCustomDbUrl: Boolean(customUrl),
     hasCustomDbToken: Boolean(customToken),
-    customUrlPrefix: customUrl?.slice(0, 40) || null,
-    // Variables de la integración (apuntan a DB vacía)
-    hasIntegrationUrl: Boolean(integrationUrl),
-    integrationUrlPrefix: integrationUrl?.slice(0, 40) || null,
-    // Qué conexión se usará
-    usingCustom: Boolean(customUrl && customToken),
-    usingIntegration: !customUrl && Boolean(integrationUrl),
-    // Almacenamiento de imágenes
+    // Blob storage
     hasBlobToken: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
+    hasBlobStoreId: Boolean(process.env.BLOB_STORE_ID),
+    blobStoreIdPrefix: process.env.BLOB_STORE_ID?.slice(0, 20) || null,
+    hasOidcToken: Boolean(process.env.VERCEL_OIDC_TOKEN),
+    // Combinación que el SDK usa para autenticar
+    blobAuthMode: process.env.BLOB_READ_WRITE_TOKEN
+      ? 'token'
+      : process.env.BLOB_STORE_ID && process.env.VERCEL_OIDC_TOKEN
+        ? 'oidc'
+        : 'none',
     // Otras
     hasAuthSecret: Boolean(process.env.AUTH_SECRET),
-    hasDatabaseUrl: Boolean(process.env.DATABASE_URL),
   })
 }
