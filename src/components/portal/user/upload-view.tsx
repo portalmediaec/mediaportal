@@ -327,18 +327,35 @@ export function UploadView() {
               </div>
             )}
 
-            <Button
-              className="w-full h-16 text-lg font-bold"
-              size="lg"
-              disabled={!canUpload || (paidCount > 0 && paidCount > creditsAvailable)}
-              onClick={submit}
-            >
-              {uploading ? '⏳ Subiendo…' : files.length > 0 ? `💾 SUBIR Y GUARDAR ${files.length} ${files.length === 1 ? 'IMAGEN' : 'IMÁGENES'}` : 'Selecciona archivos para subir'}
-            </Button>
+            {/* Botón grande y muy visible para guardar */}
             {files.length > 0 && !uploading && (
-              <p className="text-xs text-center text-muted-foreground">
-                ⚠️ Importante: haz clic en el botón verde de arriba para guardar tus imágenes. Si no haces clic, no se guardan.
-              </p>
+              <div className="rounded-xl border-4 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30 p-4 space-y-2">
+                <p className="text-center text-base font-bold text-emerald-700 dark:text-emerald-300">
+                  👇 PASO FINAL: haz clic aquí para guardar 👇
+                </p>
+                <Button
+                  className="w-full h-20 text-xl font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg"
+                  size="lg"
+                  disabled={paidCount > 0 && paidCount > creditsAvailable}
+                  onClick={submit}
+                >
+                  💾 SUBIR Y GUARDAR {files.length} {files.length === 1 ? 'IMAGEN' : 'IMÁGENES'}
+                </Button>
+                <p className="text-center text-sm text-emerald-700 dark:text-emerald-400 font-medium">
+                  ⚠️ Si NO haces clic, tus imágenes NO se guardarán
+                </p>
+              </div>
+            )}
+
+            {files.length === 0 && !uploading && (
+              <div className="rounded-xl border-2 border-dashed border-muted-foreground/30 p-6 text-center">
+                <p className="text-base text-muted-foreground">
+                  📁 Primero selecciona tus archivos arriba
+                </p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Después aparecerá aquí el botón verde para guardarlos
+                </p>
+              </div>
             )}
           </div>
         </div>
