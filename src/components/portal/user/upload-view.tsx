@@ -53,6 +53,7 @@ export function UploadView() {
   const [dragOver, setDragOver] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [progress, setProgress] = useState(0)
+  const [progressDetail, setProgressDetail] = useState('')
   const [budget, setBudget] = useState<{ freeRemaining: number; creditsAvailable: number; freeLimitPerCategory: number; pricePerImage: number } | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -95,50 +96,103 @@ export function UploadView() {
 
   const canUpload = categoryId && files.length > 0 && !uploading
 
+  // Calcula cuántos archivos por lote (Vercel limita ~4.5MB por request)
+  const getBatchSize = (fileList: File[]): number => {
+    const avgSize = fileList.reduce((a, f) => a + f.size, 0) / fileList.length
+    const maxBatchBytes = 4 * 1024 * 1024 // 4MB objetivo (margen de seguridad)
+    const bySize = Math.max(1, Math.floor(maxBatchBytes / Math.max(avgSize, 1)))
+    return Math.min(20, bySize) // máximo 20 por lote
+  }
+
   const submit = async () => {
     if (!categoryId || files.length === 0) return
     setUploading(true)
     setProgress(0)
+    setProgressDetail('Preparando…')
+
+    const batchSize = getBatchSize(files)
+    const totalBatches = Math.ceil(files.length / batchSize)
+    let totalUploaded = 0
+    let totalFreeUsed = 0
+    let totalPaidUsed = 0
+    const failedBatches: number[] = []
+
     try {
-      // Simular progreso
-      const timer = setInterval(() => setProgress((p) => Math.min(90, p + 10)), 200)
+      for (let i = 0; i < totalBatches; i++) {
+        const batch = files.slice(i * batchSize, (i + 1) * batchSize)
+        setProgressDetail(`Subiendo ${totalUploaded + batch.length} de ${files.length} imágenes (lote ${i + 1}/${totalBatches})…`)
 
-      const form = new FormData()
-      form.append('categoryId', categoryId)
-      if (subcategoryId) form.append('subcategoryId', subcategoryId)
-      if (description) form.append('description', description)
-      if (externalLink) form.append('externalLink', externalLink)
-      if (seoKeywords) form.append('seoKeywords', seoKeywords)
-      if (tags) form.append('tags', tags)
-      files.forEach((f) => form.append('files', f))
+        const form = new FormData()
+        form.append('categoryId', categoryId)
+        if (subcategoryId) form.append('subcategoryId', subcategoryId)
+        if (description) form.append('description', description)
+        if (externalLink) form.append('externalLink', externalLink)
+        if (seoKeywords) form.append('seoKeywords', seoKeywords)
+        if (tags) form.append('tags', tags)
+        batch.forEach((f) => form.append('files', f))
 
-      const res = await api.uploadMass(form)
-      clearInterval(timer)
-      setProgress(100)
+        try {
+          const res = await api.uploadMass(form)
+          totalUploaded += res.uploaded
+          totalFreeUsed += res.freeUsed
+          totalPaidUsed += res.paidUsed
+          setProgress(Math.round(((i + 1) / totalBatches) * 100))
+          setProgressDetail(`${totalUploaded} de ${files.length} imágenes subidas (${Math.round(((i + 1) / totalBatches) * 100)}%)`)
+        } catch (err) {
+          const e = err as Error & { kind?: string }
+          // Si es error de créditos, detener todo inmediatamente
+          if (e.kind === 'credits') {
+            throw err
+          }
+          // Otro error: registrar el lote fallido y continuar
+          failedBatches.push(i + 1)
+          console.error(`Lote ${i + 1} falló:`, e.message)
+        }
+      }
 
       await refreshUser()
-      toast.success(res.message)
 
-      // limpiar
+      // Resultado final
+      if (totalUploaded > 0) {
+        const msg =
+          totalPaidUsed > 0
+            ? `${totalUploaded} imagen(es) subida(s): ${totalFreeUsed} gratis y ${totalPaidUsed} pagada(s) ($${(totalPaidUsed * (budget?.pricePerImage ?? 0.1)).toFixed(2)}).`
+            : `${totalUploaded} imagen(es) subida(s) exitosamente.`
+        toast.success(msg)
+      }
+
+      if (failedBatches.length > 0) {
+        toast.warning(`${failedBatches.length} lote(s) fallaron, pero ${totalUploaded} imágenes se subieron bien. Lotes fallidos: ${failedBatches.join(', ')}`)
+      }
+
+      if (totalUploaded === 0 && failedBatches.length > 0) {
+        toast.error('No se pudo subir ninguna imagen. Revisa tu conexión e intenta de nuevo.')
+        setUploading(false)
+        setProgress(0)
+        setProgressDetail('')
+        return
+      }
+
+      // limpiar y redirigir
       setFiles([])
       setDescription('')
       setExternalLink('')
       setSeoKeywords('')
       setTags('')
+      setProgress(100)
+      setProgressDetail('¡Completado!')
       setTimeout(() => {
         setUploading(false)
         setProgress(0)
+        setProgressDetail('')
         navigate({ name: 'my-media' })
-      }, 1200)
+      }, 1500)
     } catch (err) {
       const e = err as Error & { status?: number; kind?: string }
       setUploading(false)
       setProgress(0)
-      if (e.kind === 'credits' || e.status === 402) {
-        toast.error(e.message)
-      } else {
-        toast.error(e.message)
-      }
+      setProgressDetail('')
+      toast.error(e.message)
     }
   }
 
@@ -162,7 +216,9 @@ export function UploadView() {
           <h1 className="text-2xl font-bold flex items-center gap-2">
             <ImagePlus className="h-6 w-6" /> Subir imágenes
           </h1>
-          <p className="text-muted-foreground text-sm">Subida masiva con metadatos SEO</p>
+          <p className="text-muted-foreground text-sm">
+            Arrastra cientos de imágenes de una sola vez — se suben automáticamente en lotes
+          </p>
         </div>
 
         <div className="grid lg:grid-cols-2 gap-6">
@@ -255,8 +311,9 @@ export function UploadView() {
                   <UploadCloud className="h-7 w-7" />
                 </div>
                 <div>
-                  <p className="font-medium">Arrastra tus archivos aquí</p>
-                  <p className="text-sm text-muted-foreground">o haz clic para seleccionar · imágenes, GIFs y vídeos</p>
+                  <p className="font-medium text-lg">Arrastra tus imágenes aquí</p>
+                  <p className="text-sm text-muted-foreground">Puedes arrastrar cientos de archivos a la vez</p>
+                  <p className="text-xs text-muted-foreground mt-1">imágenes, GIFs y vídeos · se suben en lotes automáticos</p>
                 </div>
                 <Button variant="outline" size="sm">Seleccionar archivos</Button>
               </div>
@@ -321,9 +378,17 @@ export function UploadView() {
             )}
 
             {uploading && (
-              <div className="space-y-2">
-                <Progress value={progress} />
-                <p className="text-xs text-muted-foreground text-center">Subiendo… {progress}%</p>
+              <div className="space-y-3 rounded-xl border-2 border-primary/30 bg-primary/5 p-4">
+                <Progress value={progress} className="h-3" />
+                <div className="text-center space-y-1">
+                  <p className="text-base font-bold text-primary">{progress}%</p>
+                  {progressDetail && (
+                    <p className="text-sm text-muted-foreground">{progressDetail}</p>
+                  )}
+                </div>
+                <p className="text-xs text-center text-muted-foreground">
+                  ⏳ No cierres esta página mientras se suben las imágenes
+                </p>
               </div>
             )}
 
