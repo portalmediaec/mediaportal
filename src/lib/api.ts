@@ -121,8 +121,6 @@ export const api = {
 
   // payments
   payments: () => request<{ payments: Array<Record<string, unknown>>; credits: number }>('/api/payments'),
-  purchaseCredits: (imagesCount: number) =>
-    request<{ payment: Record<string, unknown>; credits: number }>('/api/payments', { method: 'POST', body: JSON.stringify({ imagesCount }) }),
 
   // paypal
   paypalConfig: () => request<{ enabled: boolean; clientId: string }>('/api/paypal/config'),

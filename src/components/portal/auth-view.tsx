@@ -47,17 +47,6 @@ export function AuthView() {
     }
   }
 
-  const fillDemo = (kind: 'admin' | 'user') => {
-    setMode('login')
-    if (kind === 'admin') {
-      setEmail('admin@mediaportal.com')
-      setPassword('admin123')
-    } else {
-      setEmail('usuario@demo.com')
-      setPassword('demo123')
-    }
-  }
-
   return (
     <div className="mx-auto max-w-5xl px-4 sm:px-6 py-10">
       <Seo title="Iniciar sesión / Crear cuenta | MediaPortal" description="Accede a tu cuenta o crea una gratis para subir hasta 5 imágenes por categoría." />
@@ -90,17 +79,6 @@ export function AuthView() {
             ))}
           </ul>
 
-          <Card className="p-4 bg-muted/40 border-dashed">
-            <p className="text-xs font-medium mb-2">Cuentas de demostración</p>
-            <div className="flex flex-col sm:flex-row gap-2">
-              <Button variant="outline" size="sm" onClick={() => fillDemo('admin')}>
-                Probar como Admin
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => fillDemo('user')}>
-                Probar como Usuario
-              </Button>
-            </div>
-          </Card>
         </div>
 
         {/* Formulario */}

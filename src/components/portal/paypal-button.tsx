@@ -142,18 +142,10 @@ export function PayPalButton({
         <div className="flex items-start gap-3">
           <Info className="h-5 w-5 text-muted-foreground shrink-0 mt-0.5" />
           <div className="flex-1 text-sm">
-            <p className="font-medium">PayPal no configurado todavía</p>
+            <p className="font-medium">Pagos no disponibles temporalmente</p>
             <p className="text-muted-foreground text-xs mt-1">
-              Para activar pagos reales con PayPal, añade tus credenciales en el archivo{' '}
-              <code className="rounded bg-muted px-1 py-0.5">.env</code>:
-            </p>
-            <pre className="mt-2 rounded bg-muted/80 p-2 text-[10px] overflow-x-auto">
-{`PAYPAL_CLIENT_ID=tu_client_id
-PAYPAL_CLIENT_SECRET=tu_secret
-PAYPAL_API_BASE=https://api-m.sandbox.paypal.com`}
-            </pre>
-            <p className="text-muted-foreground text-xs mt-2">
-              Mientras tanto, puedes usar el <strong>modo demo</strong> (pago simulado) para probar el flujo.
+              Los pagos con PayPal no están activados en este momento. Inténtalo más tarde o contacta
+              al administrador del sitio.
             </p>
           </div>
         </div>

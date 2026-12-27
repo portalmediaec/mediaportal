@@ -7,7 +7,6 @@ import { BackofficeLayout } from '../backoffice-layout'
 import { Seo } from '../seo'
 import { PayPalButton } from '../paypal-button'
 import { Card } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
@@ -64,20 +63,6 @@ export function CreditsView() {
     }
   }, [user, navigate])
 
-  const purchaseDemo = async (n: number) => {
-    setBuying(n)
-    try {
-      const res = await api.purchaseCredits(n)
-      await refreshUser()
-      toast.success(`Compra simulada: +${n} créditos ($${(n * PRICE).toFixed(2)})`)
-      await loadPayments()
-    } catch (e) {
-      toast.error((e as Error).message)
-    } finally {
-      setBuying(null)
-    }
-  }
-
   const onPaypalSuccess = async (credits: number, imagesCount: number) => {
     await refreshUser()
     toast.success(`Pago PayPal completado: +${imagesCount} créditos`)
@@ -122,7 +107,7 @@ export function CreditsView() {
                   </>
                 ) : (
                   <>
-                    <span className="inline-block h-2 w-2 rounded-full bg-amber-500" /> Modo demo
+                    <span className="inline-block h-2 w-2 rounded-full bg-amber-500" /> Pagos no disponibles
                   </>
                 )}
               </div>
@@ -149,9 +134,9 @@ export function CreditsView() {
                     onSuccess={(c, ic) => onPaypalSuccess(c, ic)}
                   />
                 ) : (
-                  <Button size="sm" className="w-full" disabled={buying === n} onClick={() => purchaseDemo(n)}>
-                    {buying === n ? 'Procesando…' : 'Comprar (demo)'}
-                  </Button>
+                  <div className="rounded-md border border-dashed bg-muted/30 p-2 text-center text-xs text-muted-foreground">
+                    Pagos no disponibles temporalmente
+                  </div>
                 )}
               </Card>
             ))}
@@ -191,34 +176,20 @@ export function CreditsView() {
               />
             </div>
           ) : (
-            <>
-              <Button disabled={buying !== null || quantity < 1} onClick={() => purchaseDemo(quantity)}>
-                {buying !== null ? 'Procesando…' : `Comprar ${quantity} créditos (demo)`}
-              </Button>
-            </>
+            <div className="rounded-md border border-dashed bg-muted/30 p-3 text-center text-sm text-muted-foreground">
+              Los pagos con PayPal no están disponibles en este momento. Inténtalo más tarde.
+            </div>
           )}
 
           <Separator />
 
-          {!paypalEnabled ? (
-            <p className="text-xs text-muted-foreground flex items-start gap-2">
-              <span className="shrink-0">ℹ️</span>
-              <span>
-                En modo demo el pago se simula y se aprueba al instante. Para activar pagos reales con
-                PayPal, añade <code className="rounded bg-muted px-1">PAYPAL_CLIENT_ID</code> y{' '}
-                <code className="rounded bg-muted px-1">PAYPAL_CLIENT_SECRET</code> en{' '}
-                <code className="rounded bg-muted px-1">.env</code> y reinicia el servidor.
-              </span>
-            </p>
-          ) : (
-            <p className="text-xs text-muted-foreground flex items-start gap-2">
-              <span className="shrink-0">🔒</span>
-              <span>
-                El pago se procesa de forma segura a través de PayPal. Al completar la transacción, los
-                créditos se acreditarán automáticamente en tu cuenta.
-              </span>
-            </p>
-          )}
+          <p className="text-xs text-muted-foreground flex items-start gap-2">
+            <span className="shrink-0">🔒</span>
+            <span>
+              El pago se procesa de forma segura a través de PayPal. Al completar la transacción, los
+              créditos se acreditarán automáticamente en tu cuenta.
+            </span>
+          </p>
         </Card>
 
         {/* Historial */}
@@ -253,7 +224,7 @@ export function CreditsView() {
                     <div className="text-right">
                       <div className="font-medium">${(p.amount as number).toFixed(2)}</div>
                       <Badge variant="secondary" className="text-[10px]">
-                        {isPaypal ? 'PayPal' : 'Demo'}
+                        {isPaypal ? 'PayPal' : 'Pago'}
                       </Badge>
                     </div>
                   </div>
